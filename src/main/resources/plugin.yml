@@ -1,0 +1,31 @@
+name: NovaMinigames
+version: 1.0.0
+main: pt.nova.minigames.NovaMinigames
+api-version: '1.20'
+softdepend: [Multiverse-Core]
+commands:
+  minigame:
+    description: NovaMinigames
+    aliases: [mg]
+permissions:
+  novaminigames.join: { default: true }
+  novaminigames.create: { default: op }
+  novaminigames.edit: { default: op }
+  novaminigames.delete: { default: op }
+  novaminigames.start: { default: op }
+  novaminigames.stop: { default: op }
+  novaminigames.reload: { default: op }
+  novaminigames.bypass: { default: false }
+  novaminigames.admin:
+    default: op
+    children:
+      novaminigames.join: true
+      novaminigames.create: true
+      novaminigames.edit: true
+      novaminigames.delete: true
+      novaminigames.start: true
+      novaminigames.stop: true
+      novaminigames.reload: true
+  novaminigames.*:
+    default: op
+    children: { novaminigames.admin: true }

@@ -1,0 +1,56 @@
+package pt.nova.minigames.game;
+
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.inventory.ItemStack;
+import pt.nova.minigames.*;
+
+public final class TopKiller extends Game {
+    private final Map<UUID, Integer> kills = new HashMap<>();
+
+    public TopKiller(NovaMinigames plugin, Arena arena) { super(plugin, arena); }
+
+    @Override protected void onStart() { online(alive).forEach(this::kit); }
+
+    private void kit(Player p) {
+        p.getInventory().clear();
+        for (String s : arena.list("kit")) { ItemStack i = item(s); if (i != null) p.getInventory().addItem(i); }
+        List<String> armor = arena.list("armor"); // botas, calças, peitoral, capacete
+        ItemStack[] set = new ItemStack[4];
+        for (int i = 0; i < 4 && i < armor.size(); i++) set[i] = item(armor.get(i));
+        p.getInventory().setArmorContents(set);
+    }
+
+    @Override public void onDamage(Player victim, Player attacker, EntityDamageEvent e) {
+        if (e.getFinalDamage() < victim.getHealth()) return;
+        e.setCancelled(true);
+        if (attacker != null && !attacker.equals(victim)) {
+            int n = kills.merge(attacker.getUniqueId(), 1, Integer::sum);
+            plugin.store.add(attacker.getUniqueId(), "kills", 1);
+            bar(attacker, plugin.text.get(attacker, "kill", "count", n));
+        }
+        respawn(victim);
+    }
+
+    private void respawn(Player p) {
+        List<Location> spawns = arena.locs("spawns.game");
+        p.setHealth(p.getMaxHealth());
+        p.setFireTicks(0);
+        p.setFallDistance(0);
+        p.teleport(spawns.get(random.nextInt(spawns.size())));
+        kit(p);
+    }
+
+    @Override protected void onTick() {
+        for (Player p : online(alive)) if (p.getLocation().getY() < arena.minY()) respawn(p);
+    }
+
+    @Override protected void timeUp() {
+        int best = alive.stream().mapToInt(id -> kills.getOrDefault(id, 0)).max().orElse(0);
+        List<UUID> winners = new ArrayList<>();
+        for (UUID id : alive) if (kills.getOrDefault(id, 0) == best) winners.add(id);
+        end(winners);
+    }
+}

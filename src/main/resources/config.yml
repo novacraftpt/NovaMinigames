@@ -1,0 +1,86 @@
+default-language: pt
+allowed-commands: [minigame, mg]        # permitidos durante um evento
+draw-policy: share                      # share = empatados ganham | none = ninguém ganha
+sounds:
+  countdown: minecraft:block.note_block.pling
+  start: minecraft:entity.ender_dragon.growl
+  win: minecraft:ui.toast.challenge_complete
+  eliminate: minecraft:entity.lightning_bolt.thunder
+sprites: true                           # ícones nos dialogs (1.21.9+)
+menu:
+  border: BLACK_STAINED_GLASS_PANE
+
+# Recompensas globais. Cada jogo pode ter a sua secção "rewards" que substitui esta.
+money-command: "eco give %player% %amount%"
+rewards:
+  winner:
+    money: 100
+    items: ["DIAMOND:3"]
+    commands: []
+  participant:
+    money: 0
+    items: []
+    commands: []
+
+# Valores por tipo de jogo. Cada arena pode substituir em arenas/<id>.yml -> settings
+defaults:
+  min-players: 2
+  max-players: 16
+  lobby-countdown: 45
+  lobby-timeout: 180        # cancela se não houver mínimo
+  duration: 300             # segundos
+games:
+  tntrun:
+    icon: TNT
+    sprite: block/tnt_side
+    delay-ticks: 20
+    require-continuous: false   # true = o jogador tem de ficar parado o tempo todo
+  tnttag:
+    icon: GUNPOWDER
+    sprite: block/tnt_top
+    duration: 900
+    fuse-min: 10
+    fuse-max: 20
+    fuse-reduction: 1
+    fuse-floor: 5
+  sumo:
+    icon: SLIME_BALL
+    sprite: block/slime_block
+    fall-depth: 3
+    effects: []             # ex: ["SPEED:0"]
+  murder:
+    icon: IRON_SWORD
+    sprite: block/redstone_block
+    min-players: 3
+    arrows: 16
+    coins-for-bow: 10
+    coin-item: GOLD_INGOT
+    coin-respawn: 15
+    detective-dies-on-mistake: false
+  hideseek:
+    icon: GRASS_BLOCK
+    sprite: block/bookshelf
+    hide-time: 30
+    seeker-ratio: 4         # 1 procurador por cada 4 jogadores
+    still-ticks: 60
+    blocks: [BOOKSHELF, CRAFTING_TABLE, HAY_BLOCK, BARREL, PUMPKIN, MELON]
+  parkour:
+    icon: FEATHER
+    sprite: block/ladder
+    min-players: 1
+    start-mode: individual  # individual = tempo conta ao sair do início | together = conta para todos no GO
+    require-checkpoints: true
+    fall-depth: 4
+  topkiller:
+    icon: DIAMOND_SWORD
+    sprite: block/target_side
+    kit: ["IRON_SWORD:1", "BOW:1", "ARROW:16", "GOLDEN_APPLE:2"]
+    armor: [IRON_BOOTS, IRON_LEGGINGS, IRON_CHESTPLATE, IRON_HELMET]
+  blockparty:
+    icon: PINK_WOOL
+    sprite: block/pink_wool
+    time-start: 8
+    time-step: 0.5
+    time-min: 2
+    gap: 3
+    colors: [WHITE_WOOL, ORANGE_WOOL, MAGENTA_WOOL, YELLOW_WOOL, LIME_WOOL, PINK_WOOL, CYAN_WOOL, BLUE_WOOL, RED_WOOL, GREEN_WOOL]
