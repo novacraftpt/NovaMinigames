@@ -1,3 +1,4 @@
+config-version: 2
 default-language: pt
 allowed-commands: [minigame, mg]        # permitidos durante um evento
 draw-policy: share                      # share = empatados ganham | none = ninguém ganha
@@ -6,6 +7,8 @@ sounds:
   start: minecraft:entity.ender_dragon.growl
   win: minecraft:ui.toast.challenge_complete
   eliminate: minecraft:entity.lightning_bolt.thunder
+  bomb-pass: minecraft:entity.tnt.primed
+  taunt: minecraft:block.note_block.bell
 sprites: true                           # ícones nos dialogs (1.21.9+)
 menu:
   border: BLACK_STAINED_GLASS_PANE
@@ -28,17 +31,16 @@ defaults:
   max-players: 16
   lobby-countdown: 45
   lobby-timeout: 180        # cancela se não houver mínimo
-  duration: 300             # segundos
 games:
   tntrun:
     icon: TNT
     sprite: block/tnt_side
-    delay-ticks: 20
+    delay-ticks: 50         # 20 ticks = 1 segundo
+    grace-seconds: 3        # no início nenhum bloco parte
     require-continuous: false   # true = o jogador tem de ficar parado o tempo todo
   tnttag:
     icon: GUNPOWDER
     sprite: block/tnt_top
-    duration: 900
     fuse-min: 10
     fuse-max: 20
     fuse-reduction: 1
@@ -52,15 +54,16 @@ games:
     icon: IRON_SWORD
     sprite: block/redstone_block
     min-players: 3
+    duration: 300           # tempo para os inocentes sobreviverem
     arrows: 16
-    coins-for-bow: 10
-    coin-item: GOLD_INGOT
-    coin-respawn: 15
     detective-dies-on-mistake: false
   hideseek:
     icon: GRASS_BLOCK
     sprite: block/bookshelf
     hide-time: 30
+    duration: 300           # tempo de procura
+    taunt-interval: 30      # os blocos fazem barulho
+    taunt-warning: 5        # aviso no chat
     seeker-ratio: 4         # 1 procurador por cada 4 jogadores
     still-ticks: 60
     blocks: [BOOKSHELF, CRAFTING_TABLE, HAY_BLOCK, BARREL, PUMPKIN, MELON]
@@ -72,6 +75,7 @@ games:
     require-checkpoints: true
     fall-depth: 4
   topkiller:
+    duration: 300
     icon: DIAMOND_SWORD
     sprite: block/target_side
     kit: ["IRON_SWORD:1", "BOW:1", "ARROW:16", "GOLDEN_APPLE:2"]
@@ -79,8 +83,12 @@ games:
   blockparty:
     icon: PINK_WOOL
     sprite: block/pink_wool
-    time-start: 8
-    time-step: 0.5
-    time-min: 2
+    time-start: 30
+    time-step: 3
+    time-min: 5
     gap: 3
-    colors: [WHITE_WOOL, ORANGE_WOOL, MAGENTA_WOOL, YELLOW_WOOL, LIME_WOOL, PINK_WOOL, CYAN_WOOL, BLUE_WOOL, RED_WOOL, GREEN_WOOL]
+    tile-size: 2            # tamanho de cada quadrado de cor (1 = bloco a bloco)
+    colors: [WHITE_CONCRETE, ORANGE_CONCRETE, YELLOW_CONCRETE, LIME_CONCRETE, PINK_CONCRETE, LIGHT_BLUE_CONCRETE, BLUE_CONCRETE, RED_CONCRETE]
+  battleroyale:             # usa o kit e a armadura do topkiller, salvo se definires aqui
+    icon: GOLDEN_APPLE
+    sprite: block/target_top

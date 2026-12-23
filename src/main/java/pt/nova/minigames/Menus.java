@@ -13,6 +13,7 @@ import pt.nova.minigames.game.Game;
 public final class Menus implements Listener {
     private static final class Holder implements InventoryHolder {
         final Map<Integer, java.util.function.Consumer<Boolean>> actions = new HashMap<>();
+        java.util.function.Consumer<Material> own; // clique no inventário do próprio
         Inventory inventory;
         @Override public Inventory getInventory() { return inventory; }
     }
@@ -150,9 +151,10 @@ public final class Menus implements Listener {
         inputs.add(slider(p, "min", 1, 100, a.num("min-players")));
         inputs.add(slider(p, "max", 1, 100, a.num("max-players")));
         inputs.add(slider(p, "countdown", 5, 180, a.num("lobby-countdown")));
-        inputs.add(slider(p, "duration", 30, 1800, a.num("duration")));
+        boolean timed = a.type == GameType.TOPKILLER;
+        if (timed) inputs.add(slider(p, "duration", 30, 1800, a.num("duration")));
         show(p, title(a, plugin.text.get(p, "cfg-title", "arena", a.displayName())), inputs, plugin.text.get(p, "cfg-save"),
-            "/minigame apply " + a.id + " $(min) $(max) $(countdown) $(duration) $(name)");
+            "/minigame apply " + a.id + " $(min) $(max) $(countdown) " + (timed ? "$(duration)" : "0") + " $(name)");
     }
 
     /** Alternativa para versões sem dialogs: clique esquerdo +, direito -. */
@@ -161,7 +163,7 @@ public final class Menus implements Listener {
         String[][] options = {{"min-players", "cfg-min", "1"}, {"max-players", "cfg-max", "1"},
             {"lobby-countdown", "cfg-countdown", "5"}, {"duration", "cfg-duration", "30"}};
         Material[] mats = {Material.IRON_INGOT, Material.GOLD_INGOT, Material.CLOCK, Material.COMPASS};
-        for (int i = 0; i < options.length; i++) {
+        for (int i = 0; i < (a.type == GameType.TOPKILLER ? 4 : 3); i++) {
             String[] o = options[i];
             int slot = 10 + i * 2, step = Integer.parseInt(o[2]);
             h.inventory.setItem(slot, icon(mats[i], "&e" + plugin.text.get(p, o[1]), "&f" + a.num(o[0]), "&a+" + step + " &7/ &c-" + step));
@@ -174,9 +176,49 @@ public final class Menus implements Listener {
         p.openInventory(h.inventory);
     }
 
+    public void addBlock(Arena a, Material m) {
+        List<String> list = new ArrayList<>(a.data.getStringList("settings.blocks"));
+        if (!list.contains(m.name())) list.add(m.name());
+        a.data.set("settings.blocks", list);
+        plugin.arenas.save(a);
+    }
+
+    /** Blocos de disfarce: clicar num item do inventário adiciona, clicar no menu remove. */
+    public void blocks(Player p, Arena a) {
+        Holder h = chest(54, plugin.text.get(p, "blocks-title"));
+        List<String> list = a.list("blocks");
+        int slot = 10;
+        for (String name : list) {
+            Material m = Material.matchMaterial(name);
+            if (m == null || !m.isItem() || slot > 43) continue;
+            h.inventory.setItem(slot, icon(m, "&e" + m.name(), plugin.text.get(p, "blocks-remove")));
+            h.actions.put(slot, right -> {
+                List<String> copy = new ArrayList<>(a.list("blocks"));
+                copy.remove(name);
+                a.data.set("settings.blocks", copy);
+                plugin.arenas.save(a);
+                blocks(p, a);
+            });
+            slot += slot % 9 == 7 ? 3 : 1;
+        }
+        h.inventory.setItem(49, icon(Material.BOOK, plugin.text.get(p, "blocks-add")));
+        h.own = m -> {
+            if (!m.isBlock() || !m.isSolid()) return;
+            if (!a.data.contains("settings.blocks")) a.data.set("settings.blocks", list);
+            addBlock(a, m);
+            blocks(p, a);
+        };
+        p.openInventory(h.inventory);
+    }
+
     @EventHandler(priority = EventPriority.HIGH) void click(InventoryClickEvent e) {
         if (!(e.getInventory().getHolder() instanceof Holder h)) return;
         e.setCancelled(true);
+        if (h.own != null && e.getRawSlot() >= e.getInventory().getSize() && e.getCurrentItem() != null) {
+            Material m = e.getCurrentItem().getType();
+            Bukkit.getScheduler().runTask(plugin, () -> h.own.accept(m));
+            return;
+        }
         var action = h.actions.get(e.getRawSlot());
         if (action != null) {
             boolean right = e.isRightClick();

@@ -81,8 +81,8 @@ public abstract class Game {
 
     /** /mg begin */
     public boolean force() {
-        int needed = arena.type == GameType.PARKOUR ? 1 : arena.type == GameType.MURDER ? 3 : 2;
-        if (state == State.RUNNING || players.size() < needed) return false;
+        // o staff pode forçar o início com qualquer número de jogadores
+        if (state == State.RUNNING || players.isEmpty()) return false;
         forced = true;
         state = State.STARTING;
         countdown = 10;
@@ -114,7 +114,8 @@ public abstract class Game {
             }
             case RUNNING -> {
                 onSecond();
-                if (state == State.RUNNING && ++elapsed >= arena.num("duration")) timeUp();
+                boolean timed = arena.type == GameType.TOPKILLER || arena.type == GameType.MURDER || arena.type == GameType.HIDESEEK;
+                if (state == State.RUNNING && ++elapsed >= arena.num("duration") && timed) timeUp();
             }
             default -> {}
         }

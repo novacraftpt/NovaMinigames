@@ -54,6 +54,7 @@ public final class Store {
         p.setLevel(0);
         p.setExp(0);
         p.setInvisible(false);
+        p.setGlowing(false);
     }
 
     public void restore(Player p) { restore(p, null); }

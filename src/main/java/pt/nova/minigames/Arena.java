@@ -73,6 +73,12 @@ public final class Arena {
             && in(l.getBlockZ(), a.getBlockZ(), b.getBlockZ());
     }
 
+    public boolean containsColumn(Location l) {
+        Location c = l.clone();
+        c.setY(minY());
+        return contains(c);
+    }
+
     private static boolean in(int v, int a, int b) { return v >= Math.min(a, b) && v <= Math.max(a, b); }
 
     /** Lista do que falta para a arena ser jogável. */
@@ -80,11 +86,10 @@ public final class Arena {
         List<String> m = new ArrayList<>();
         for (String k : new String[]{"pos1", "pos2", "spawns.lobby", "spawns.spectator"}) if (loc(k) == null) m.add(k);
         if (locs("spawns.game").isEmpty()) m.add("spawns.game");
-        else if (loc("pos1") != null && loc("pos2") != null && !locs("spawns.game").stream().allMatch(this::contains))
+        else if (loc("pos1") != null && loc("pos2") != null && !locs("spawns.game").stream().allMatch(this::containsColumn))
             m.add("spawns.game (dentro de pos1/pos2)");
         if (type == GameType.PARKOUR && loc("finish") == null) m.add("finish");
         if (type == GameType.HIDESEEK && loc("spawns.seekers") == null) m.add("spawns.seekers");
-        if (type == GameType.MURDER && locs("coins").isEmpty()) m.add("coins");
         return m;
     }
 }

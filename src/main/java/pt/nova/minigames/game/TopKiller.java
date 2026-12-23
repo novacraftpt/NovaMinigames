@@ -14,10 +14,15 @@ public final class TopKiller extends Game {
 
     @Override protected void onStart() { online(alive).forEach(this::kit); }
 
-    private void kit(Player p) {
+    private void kit(Player p) { give(plugin, arena, p); }
+
+    static void give(NovaMinigames plugin, Arena arena, Player p) {
         p.getInventory().clear();
-        for (String s : arena.list("kit")) { ItemStack i = item(s); if (i != null) p.getInventory().addItem(i); }
+        List<String> items = arena.list("kit");
+        if (items.isEmpty()) items = plugin.getConfig().getStringList("games.topkiller.kit");
+        for (String s : items) { ItemStack i = item(s); if (i != null) p.getInventory().addItem(i); }
         List<String> armor = arena.list("armor"); // botas, calças, peitoral, capacete
+        if (armor.isEmpty()) armor = plugin.getConfig().getStringList("games.topkiller.armor");
         ItemStack[] set = new ItemStack[4];
         for (int i = 0; i < 4 && i < armor.size(); i++) set[i] = item(armor.get(i));
         p.getInventory().setArmorContents(set);
@@ -41,6 +46,11 @@ public final class TopKiller extends Game {
         p.setFallDistance(0);
         p.teleport(spawns.get(random.nextInt(spawns.size())));
         kit(p);
+    }
+
+    @Override protected void onSecond() {
+        int left = arena.num("duration") - elapsed - 1;
+        if (left > 0 && left % 15 == 0) broadcast("time-left", "time", left);
     }
 
     @Override protected void onTick() {

@@ -13,7 +13,6 @@ public final class Parkour extends Game {
     }
 
     private final Map<UUID, Run> runs = new HashMap<>();
-    private final Map<UUID, Long> times = new HashMap<>();
     private List<Location> checkpoints;
     private Location finish;
 
@@ -55,27 +54,17 @@ public final class Parkour extends Game {
             }
             if (r.start >= 0 && near(l, finish) && (!arena.flag("require-checkpoints") || r.checkpoint >= checkpoints.size())) {
                 long ms = System.currentTimeMillis() - r.start;
-                times.put(p.getUniqueId(), ms);
                 String best = "best." + arena.id;
                 int old = plugin.store.stat(p.getUniqueId(), best);
                 if (old == 0 || ms < old) plugin.store.add(p.getUniqueId(), best, (int) ms - old);
                 broadcast("finished", "player", p.getName(), "time", String.format("%.2f", ms / 1000.0));
-                alive.remove(p.getUniqueId());
-                spectate(p);
-                checkWin();
-                if (state != State.RUNNING) return;
+                end(List.of(p.getUniqueId()));
+                return;
             }
         }
     }
 
-    @Override protected void checkWin() { if (alive.isEmpty()) timeUp(); }
-
-    @Override protected void timeUp() {
-        long best = times.values().stream().mapToLong(Long::longValue).min().orElse(-1);
-        List<UUID> winners = new ArrayList<>();
-        times.forEach((id, t) -> { if (t == best) winners.add(id); });
-        end(winners);
-    }
+    @Override protected void checkWin() { if (alive.isEmpty()) end(List.of()); }
 
     @Override protected void onOut(Player p) { runs.remove(p.getUniqueId()); }
 }

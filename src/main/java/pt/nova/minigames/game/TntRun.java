@@ -22,7 +22,7 @@ public final class TntRun extends Game {
                 if (b.getType() == Material.TNT && arena.contains(b.getLocation())) occupied.add(b);
             }
         }
-        if (state != State.RUNNING) return;
+        if (state != State.RUNNING || elapsed < arena.num("grace-seconds")) return;
         if (arena.flag("require-continuous")) timers.keySet().retainAll(occupied);
         for (Block b : occupied) timers.putIfAbsent(b, 0);
         int delay = arena.num("delay-ticks");

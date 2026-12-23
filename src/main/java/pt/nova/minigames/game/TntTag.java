@@ -17,7 +17,7 @@ public final class TntTag extends Game {
 
     private void pick() {
         List<Player> list = online(alive);
-        if (list.size() < 2) return;
+        if (list.isEmpty()) return;
         int min = arena.num("fuse-min"), max = arena.num("fuse-max");
         fuse = Math.max(arena.num("fuse-floor"),
             min + random.nextInt(Math.max(1, max - min + 1)) - round * arena.num("fuse-reduction"));
@@ -27,17 +27,23 @@ public final class TntTag extends Game {
 
     private void give(Player p) {
         Player old = holder == null ? null : Bukkit.getPlayer(holder);
-        if (old != null) old.getInventory().setHelmet(null);
+        if (old != null) {
+            old.getInventory().setHelmet(null);
+            old.setGlowing(false);
+        }
         holder = p.getUniqueId();
         p.getInventory().setHelmet(new ItemStack(Material.TNT));
-        broadcast("bomb", "player", p.getName());
+        p.setGlowing(true);
+        if (old == null) broadcast("bomb", "player", p.getName());
+        else broadcast("bomb-pass", "from", old.getName(), "player", p.getName());
+        sound("bomb-pass");
     }
 
     @Override protected void onSecond() {
         Player p = holder == null ? null : Bukkit.getPlayer(holder);
         if (p == null) { pick(); return; }
         if (--fuse > 0) {
-            for (Player o : online(players)) bar(o, plugin.text.get(o, "fuse", "time", fuse));
+            for (Player o : online(players)) bar(o, plugin.text.get(o, "fuse", "time", fuse, "player", p.getName()));
             return;
         }
         p.getWorld().createExplosion(p.getLocation(), 0f, false, false);
@@ -48,6 +54,7 @@ public final class TntTag extends Game {
 
     @Override protected void onOut(Player p) {
         p.getInventory().setHelmet(null);
+        p.setGlowing(false);
         if (p.getUniqueId().equals(holder)) holder = null;
     }
 

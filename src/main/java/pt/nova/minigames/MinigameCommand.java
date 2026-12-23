@@ -14,6 +14,24 @@ final class MinigameCommand implements TabExecutor {
 
     MinigameCommand(NovaMinigames plugin) { this.plugin = plugin; }
 
+    /** Subcomandos em português -> nome interno. Os ingleses continuam a funcionar. */
+    private static final Map<String, String> PT = Map.ofEntries(
+        Map.entry("entrar", "join"), Map.entry("sair", "leave"), Map.entry("lista", "list"),
+        Map.entry("estatisticas", "stats"), Map.entry("idioma", "language"), Map.entry("criar", "create"),
+        Map.entry("editar", "edit"), Map.entry("apagar", "delete"), Map.entry("definir", "set"),
+        Map.entry("guardar", "save"), Map.entry("iniciar", "start"), Map.entry("comecar", "begin"),
+        Map.entry("parar", "stop"), Map.entry("recarregar", "reload"), Map.entry("jogo", "game"),
+        Map.entry("espectador", "spectator"), Map.entry("saida", "exit"), Map.entry("procuradores", "seekers"),
+        Map.entry("meta", "finish"), Map.entry("ponto", "checkpoint"), Map.entry("bloco", "block"),
+        Map.entry("minjogadores", "minplayers"), Map.entry("maxjogadores", "maxplayers"), Map.entry("limpar", "clear"),
+        Map.entry("ajuda", "help"));
+
+    private static String norm(String s) {
+        String n = java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+            .replaceAll("\\p{M}", "");
+        return PT.getOrDefault(n, n);
+    }
+
     private boolean can(CommandSender s, String perm) {
         if (s.hasPermission("novaminigames." + perm)) return true;
         plugin.text.send(s, "no-permission");
@@ -39,7 +57,8 @@ final class MinigameCommand implements TabExecutor {
     }
 
     @Override public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
-        String sub = a.length == 0 ? "help" : a[0].toLowerCase(Locale.ROOT);
+        String sub = a.length == 0 ? "help" : norm(a[0]);
+        if (sub.equals("set")) for (int i = 1; i < a.length; i++) a[i] = norm(a[i]);
         Player p = s instanceof Player x ? x : null;
         if (p == null && List.of("join", "leave", "list", "create", "edit", "set", "save", "language", "apply").contains(sub)) {
             msg(s, "players-only");
@@ -108,7 +127,7 @@ final class MinigameCommand implements TabExecutor {
                     x.data.set("settings.min-players", min);
                     x.data.set("settings.max-players", Math.max(min, (int) Double.parseDouble(a[3])));
                     x.data.set("settings.lobby-countdown", (int) Double.parseDouble(a[4]));
-                    x.data.set("settings.duration", (int) Double.parseDouble(a[5]));
+                    if (x.type == GameType.TOPKILLER) x.data.set("settings.duration", Math.max(30, (int) Double.parseDouble(a[5])));
                 } catch (NumberFormatException e) { return true; }
                 if (a.length > 6) x.data.set("name", rest(a, 6));
                 plugin.arenas.save(x);
@@ -138,7 +157,7 @@ final class MinigameCommand implements TabExecutor {
             case "begin" -> {
                 if (!can(s, "start")) return true;
                 Game g = session(s, a);
-                if (g == null) msg(s, "no-session"); else if (!g.force()) msg(s, "not-enough");
+                if (g == null) msg(s, "no-session"); else if (!g.force()) msg(s, "no-players");
             }
             case "stop" -> {
                 if (!can(s, "stop")) return true;
@@ -176,7 +195,13 @@ final class MinigameCommand implements TabExecutor {
         switch (what) {
             case "pos1", "pos2", "finish" -> x.data.set(what, Arena.write(p.getLocation()));
             case "checkpoint" -> { if (clear) x.data.set("checkpoints", null); else x.add("checkpoints", p.getLocation()); }
-            case "coin" -> { if (clear) x.data.set("coins", null); else x.add("coins", p.getLocation()); }
+            case "block" -> {
+                if (x.type != GameType.HIDESEEK) { msg(p, "help"); return; }
+                org.bukkit.Material held = p.getInventory().getItemInMainHand().getType();
+                if (clear) x.data.set("settings.blocks", null);
+                else if (held.isBlock() && held.isSolid()) plugin.menus.addBlock(x, held);
+                else { plugin.menus.blocks(p, x); return; }
+            }
             case "minplayers", "maxplayers" -> {
                 try { x.data.set("settings." + (what.startsWith("min") ? "min" : "max") + "-players", Math.max(1, Integer.parseInt(arg))); }
                 catch (NumberFormatException e) { msg(p, "help"); return; }
@@ -196,12 +221,16 @@ final class MinigameCommand implements TabExecutor {
     }
 
     @Override public List<String> onTabComplete(CommandSender s, Command c, String label, String[] a) {
+        boolean pt = (s instanceof Player p ? plugin.store.language(p)
+            : plugin.getConfig().getString("default-language", "pt")).equals("pt");
         List<String> out = new ArrayList<>();
-        String sub = a[0].toLowerCase(Locale.ROOT);
-        if (a.length == 1) out.addAll(List.of("join", "leave", "list", "stats", "language", "create", "edit", "delete",
-            "set", "save", "start", "begin", "stop", "reload"));
-        else if (a.length == 2 && sub.equals("set")) out.addAll(List.of("pos1", "pos2", "spawn", "finish", "checkpoint", "coin", "minplayers", "maxplayers"));
-        else if (a.length == 3 && a[1].equalsIgnoreCase("spawn")) out.addAll(List.of("lobby", "game", "spectator", "exit", "seekers"));
+        String sub = norm(a[0]);
+        if (a.length == 1) out.addAll(words(pt, "join leave list stats language create edit delete set save start begin stop reload",
+            "entrar sair lista estatisticas idioma criar editar apagar definir guardar iniciar comecar parar recarregar"));
+        else if (a.length == 2 && sub.equals("set")) out.addAll(words(pt, "pos1 pos2 spawn finish checkpoint block minplayers maxplayers",
+            "pos1 pos2 spawn meta ponto bloco minjogadores maxjogadores"));
+        else if (a.length == 3 && sub.equals("set") && a[1].equalsIgnoreCase("spawn")) out.addAll(words(pt,
+            "lobby game spectator exit seekers", "lobby jogo espectador saida procuradores"));
         else if (a.length == 2 && sub.equals("language")) out.addAll(List.of("pt", "en"));
         else if (a.length == 2 && List.of("create", "edit", "delete", "start", "stop", "begin").contains(sub))
             for (GameType t : GameType.values()) out.add(t.key());
@@ -210,5 +239,9 @@ final class MinigameCommand implements TabExecutor {
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(o -> o == null || !o.toLowerCase(Locale.ROOT).startsWith(last));
         return out;
+    }
+
+    private static List<String> words(boolean pt, String en, String portuguese) {
+        return List.of((pt ? portuguese : en).split(" "));
     }
 }

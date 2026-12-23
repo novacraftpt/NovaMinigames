@@ -3,13 +3,14 @@ package pt.nova.minigames.game;
 import java.util.*;
 import org.bukkit.*;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import pt.nova.minigames.*;
 
+/** O chão é marcado com bedrock; é substituído por concreto e volta a bedrock no fim. */
 public final class BlockParty extends Game {
-    private final Map<Block, BlockData> floor = new HashMap<>();
+    private final Map<Block, Material> floor = new HashMap<>();
+    private final List<Material> palette = new ArrayList<>();
     private Material color;
     private int ticks, round, lowest;
     private boolean removed;
@@ -17,7 +18,6 @@ public final class BlockParty extends Game {
     public BlockParty(NovaMinigames plugin, Arena arena) { super(plugin, arena); }
 
     @Override protected void onStart() {
-        Set<Material> palette = new HashSet<>();
         for (String s : arena.list("colors")) { Material m = Material.matchMaterial(s); if (m != null) palette.add(m); }
         Location a = arena.loc("pos1"), b = arena.loc("pos2");
         lowest = Integer.MAX_VALUE;
@@ -25,38 +25,56 @@ public final class BlockParty extends Game {
             for (int y = arena.minY(); y <= Math.max(a.getBlockY(), b.getBlockY()); y++)
                 for (int z = Math.min(a.getBlockZ(), b.getBlockZ()); z <= Math.max(a.getBlockZ(), b.getBlockZ()); z++) {
                     Block block = a.getWorld().getBlockAt(x, y, z);
-                    if (palette.contains(block.getType())) {
-                        floor.put(block, block.getBlockData());
+                    if (block.getType() == Material.BEDROCK) {
+                        floor.put(block, Material.BEDROCK);
                         lowest = Math.min(lowest, y);
                     }
                 }
-        if (floor.isEmpty()) { stop(); return; }
+        if (floor.isEmpty() || palette.isEmpty()) {
+            broadcast("no-bedrock");
+            stop();
+            return;
+        }
         next();
+    }
+
+    private void paint() {
+        int size = Math.max(1, arena.num("tile-size"));
+        Map<String, Material> tiles = new HashMap<>();
+        for (Map.Entry<Block, Material> e : floor.entrySet()) {
+            Block b = e.getKey();
+            String tile = Math.floorDiv(b.getX(), size) + ":" + Math.floorDiv(b.getZ(), size);
+            Material m = tiles.computeIfAbsent(tile, k -> palette.get(random.nextInt(palette.size())));
+            e.setValue(m);
+            plugin.journal.set(arena.id, b, m.createBlockData());
+        }
     }
 
     private void next() {
         removed = false;
-        List<Material> present = floor.values().stream().map(BlockData::getMaterial).distinct().toList();
+        paint();
+        List<Material> present = floor.values().stream().distinct().toList();
         color = present.get(random.nextInt(present.size()));
         double seconds = Math.max(arena.decimal("time-min"), arena.decimal("time-start") - round++ * arena.decimal("time-step"));
         ticks = (int) (seconds * 20);
-        String name = color.name().replace("_WOOL", "").replace('_', ' ');
-        for (Player p : online(players)) title(p, plugin.text.get(p, "color", "color", name), "");
+        for (Player p : online(players)) title(p, plugin.text.get(p, "color", "color", colorName(p)), "");
         for (Player p : online(alive)) for (int i = 0; i < 9; i++) p.getInventory().setItem(i, new ItemStack(color));
     }
 
+    private String colorName(Player p) { return plugin.text.get(p, "color-" + color.name().replace("_CONCRETE", "")); }
+
     @Override protected void onTick() {
         for (Player p : online(alive)) if (p.getLocation().getY() < lowest - 1 || inLiquid(p.getLocation())) eliminate(p);
-        if (state != State.RUNNING || --ticks > 0) return;
+        if (state != State.RUNNING) return;
+        if (!removed && ticks % 20 == 0)
+            for (Player p : online(players)) bar(p, plugin.text.get(p, "color-time", "color", colorName(p), "time", ticks / 20));
+        if (--ticks > 0) return;
         if (!removed) {
-            floor.forEach((block, data) -> {
-                if (data.getMaterial() != color) plugin.journal.set(arena.id, block, Material.AIR.createBlockData());
+            floor.forEach((block, m) -> {
+                if (m != color) plugin.journal.set(arena.id, block, Material.AIR.createBlockData());
             });
             removed = true;
             ticks = arena.num("gap") * 20;
-        } else {
-            floor.forEach((block, data) -> block.setBlockData(data, false));
-            next();
-        }
+        } else next();
     }
 }

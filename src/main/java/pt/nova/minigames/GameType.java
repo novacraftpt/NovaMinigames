@@ -6,7 +6,8 @@ import pt.nova.minigames.game.*;
 public enum GameType {
     TNTRUN("TNT Run", TntRun::new), TNTTAG("TNT Tag", TntTag::new), SUMO("Sumo", Sumo::new),
     MURDER("Murder Mystery", Murder::new), HIDESEEK("Hide and Seek", HideSeek::new),
-    PARKOUR("Parkour", Parkour::new), TOPKILLER("Top Killer", TopKiller::new), BLOCKPARTY("Block Party", BlockParty::new);
+    PARKOUR("Parkour", Parkour::new), TOPKILLER("Top Killer", TopKiller::new), BLOCKPARTY("Block Party", BlockParty::new),
+    BATTLEROYALE("Battle Royale", BattleRoyale::new);
 
     public final String title;
     private final BiFunction<NovaMinigames, Arena, Game> factory;

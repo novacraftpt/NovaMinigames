@@ -9,55 +9,22 @@ import pt.nova.minigames.*;
 
 public final class Murder extends Game {
     private UUID murderer, detective;
-    private final Map<UUID, Integer> coins = new HashMap<>();
-    private final Map<Location, Item> drops = new HashMap<>();
-    private int coinTimer;
 
     public Murder(NovaMinigames plugin, Arena arena) { super(plugin, arena); }
 
     @Override protected void onStart() {
         List<Player> list = online(alive);
         Collections.shuffle(list);
-        if (list.size() < 2) { stop(); return; }
+        if (list.isEmpty()) return;
         murderer = list.get(0).getUniqueId();
-        detective = list.get(1).getUniqueId();
+        detective = list.size() > 1 ? list.get(1).getUniqueId() : null;
         for (Player p : list) {
             String role = p.getUniqueId().equals(murderer) ? "murderer" : p.getUniqueId().equals(detective) ? "detective" : "innocent";
             title(p, plugin.text.get(p, "role-" + role), "");
         }
         list.get(0).getInventory().setItem(1, new ItemStack(Material.IRON_SWORD));
-        bow(list.get(1), arena.num("arrows"));
-        spawnCoins();
-    }
-
-    private void bow(Player p, int arrows) {
-        if (!p.getInventory().contains(Material.BOW)) p.getInventory().addItem(new ItemStack(Material.BOW));
-        p.getInventory().addItem(new ItemStack(Material.ARROW, arrows));
-    }
-
-    private void spawnCoins() {
-        Material m = Material.matchMaterial(arena.str("coin-item"));
-        for (Location l : arena.locs("coins")) {
-            Item old = drops.get(l);
-            if (old != null && old.isValid()) continue;
-            Item item = l.getWorld().dropItem(l, new ItemStack(m == null ? Material.GOLD_INGOT : m));
-            item.setVelocity(new org.bukkit.util.Vector());
-            item.setPersistent(false);
-            drops.put(l, item);
-        }
-    }
-
-    public void onPickup(Player p, Item item) {
-        if (state != State.RUNNING || !drops.containsValue(item) || !alive.contains(p.getUniqueId())) return;
-        if (p.getUniqueId().equals(murderer) || p.getUniqueId().equals(detective)) return;
-        item.remove();
-        int need = arena.num("coins-for-bow"), have = coins.merge(p.getUniqueId(), 1, Integer::sum);
-        bar(p, plugin.text.get(p, "coins", "count", have, "max", need));
-        if (have >= need) { coins.put(p.getUniqueId(), 0); bow(p, 1); }
-    }
-
-    @Override protected void onSecond() {
-        if (++coinTimer >= arena.num("coin-respawn")) { coinTimer = 0; spawnCoins(); }
+        if (list.size() > 1) list.get(1).getInventory().addItem(new ItemStack(Material.BOW),
+            new ItemStack(Material.ARROW, arena.num("arrows")));
     }
 
     @Override public void onDamage(Player victim, Player attacker, EntityDamageEvent e) {
@@ -86,9 +53,4 @@ public final class Murder extends Game {
     }
 
     @Override protected boolean isDraw() { return false; }
-
-    @Override protected void onCleanup() {
-        drops.values().forEach(Item::remove);
-        drops.clear();
-    }
 }

@@ -60,19 +60,17 @@ final class GameListener implements Listener {
         if (g.onMove(p, to)) return;
         if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
             Location spec = g.arena.loc("spawns.spectator");
-            if (!g.arena.contains(to) && (to.getWorld() != spec.getWorld() || to.distanceSquared(spec) > 900)) p.teleport(spec);
+            if (!g.arena.containsColumn(to) && (to.getWorld() != spec.getWorld() || to.distanceSquared(spec) > 900)) p.teleport(spec);
             return;
         }
-        // limites horizontais e teto; a queda é tratada por cada jogo
-        if (to.getY() >= g.arena.minY()) {
-            if (!g.arena.contains(to)) {
-                if (g.arena.contains(e.getFrom())) e.setTo(e.getFrom());
-                else p.teleport(g.arena.loc("spawns.spectator"));
-            }
-        } else {
-            Location check = to.clone();
-            check.setY(g.arena.minY());
-            if (!g.arena.contains(check)) e.setTo(e.getFrom());
+        // limites horizontais; a queda é tratada por cada jogo
+        Location check = to.clone();
+        check.setY(g.arena.minY());
+        if (!g.arena.contains(check)) {
+            Location from = e.getFrom().clone();
+            from.setY(g.arena.minY());
+            if (g.arena.contains(from)) e.setTo(e.getFrom());
+            else p.teleport(g.arena.loc("spawns.spectator"));
         }
     }
 
@@ -120,7 +118,6 @@ final class GameListener implements Listener {
         Game g = plugin.gameOf(p);
         if (g == null) return;
         e.setCancelled(true);
-        if (g instanceof Murder m) m.onPickup(p, e.getItem());
     }
 
     @EventHandler void arrowPickup(PlayerPickupArrowEvent e) { if (inGame(e.getPlayer())) e.setCancelled(true); }

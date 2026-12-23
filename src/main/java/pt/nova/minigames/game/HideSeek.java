@@ -29,7 +29,7 @@ public final class HideSeek extends Game {
         List<Material> mats = new ArrayList<>();
         for (String s : arena.list("blocks")) { Material m = Material.matchMaterial(s); if (m != null && m.isBlock()) mats.add(m); }
         if (mats.isEmpty()) mats.add(Material.BOOKSHELF);
-        int n = Math.max(1, list.size() / Math.max(1, arena.num("seeker-ratio")));
+        int n = list.size() < 2 ? 0 : Math.max(1, list.size() / Math.max(1, arena.num("seeker-ratio")));
         hideLeft = arena.num("hide-time");
         for (int i = 0; i < list.size(); i++) {
             Player p = list.get(i);
@@ -91,7 +91,7 @@ public final class HideSeek extends Game {
     }
 
     @Override protected void onSecond() {
-        if (hideLeft <= 0) return;
+        if (hideLeft <= 0) { taunt(); return; }
         if (--hideLeft > 0) {
             for (Player p : online(players)) bar(p, plugin.text.get(p, "countdown", "time", hideLeft));
             return;
@@ -104,6 +104,16 @@ public final class HideSeek extends Game {
         }
         broadcast("released");
         elapsed = 0; // a duração conta a partir da libertação
+    }
+
+    private void taunt() {
+        int every = Math.max(5, arena.num("taunt-interval")), warn = Math.max(1, arena.num("taunt-warning"));
+        int left = every - (elapsed + 1) % every;
+        if (left == every) {
+            String sound = plugin.getConfig().getString("sounds.taunt", "");
+            for (Player p : online(hiders.keySet())) p.getWorld().playSound(p.getLocation(), sound, 2f, 1f);
+            broadcast("taunt-now");
+        } else if (left % warn == 0) broadcast("taunt-in", "time", left);
     }
 
     @Override public boolean onMove(Player p, Location to) {
