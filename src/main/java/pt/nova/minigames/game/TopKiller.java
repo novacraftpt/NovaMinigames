@@ -32,9 +32,9 @@ public final class TopKiller extends Game {
         if (e.getFinalDamage() < victim.getHealth()) return;
         e.setCancelled(true);
         if (attacker != null && !attacker.equals(victim)) {
-            int n = kills.merge(attacker.getUniqueId(), 1, Integer::sum);
+            kills.merge(attacker.getUniqueId(), 1, Integer::sum);
             plugin.store.add(attacker.getUniqueId(), "kills", 1);
-            bar(attacker, plugin.text.get(attacker, "kill", "count", n));
+            online(alive).forEach(this::score); // o lugar dos outros também pode mudar
         }
         respawn(victim);
     }
@@ -48,7 +48,14 @@ public final class TopKiller extends Game {
         kit(p);
     }
 
+    private void score(Player p) {
+        int mine = kills.getOrDefault(p.getUniqueId(), 0);
+        long place = 1 + alive.stream().filter(id -> kills.getOrDefault(id, 0) > mine).count();
+        bar(p, plugin.text.get(p, "topkiller-bar", "kills", mine, "place", place, "total", alive.size()));
+    }
+
     @Override protected void onSecond() {
+        online(alive).forEach(this::score);
         int left = arena.num("duration") - elapsed - 1;
         if (left > 0 && left % 15 == 0) broadcast("time-left", "time", left);
     }

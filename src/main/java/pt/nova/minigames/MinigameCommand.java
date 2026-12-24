@@ -193,7 +193,12 @@ final class MinigameCommand implements TabExecutor {
         String arg = a.length > 2 ? a[2].toLowerCase(Locale.ROOT) : "";
         boolean clear = a[a.length - 1].equalsIgnoreCase("clear");
         switch (what) {
-            case "pos1", "pos2", "finish" -> x.data.set(what, Arena.write(p.getLocation()));
+            case "pos1", "pos2" -> x.data.set(what, Arena.write(p.getLocation()));
+            case "finish" -> {
+                if (!arg.equals("pos1") && !arg.equals("pos2")) { p.sendMessage("/mg definir meta pos1|pos2"); return; }
+                x.data.set("finish." + arg, Arena.write(p.getLocation()));
+                what = "finish " + arg;
+            }
             case "checkpoint" -> { if (clear) x.data.set("checkpoints", null); else x.add("checkpoints", p.getLocation()); }
             case "block" -> {
                 if (x.type != GameType.HIDESEEK) { msg(p, "help"); return; }
@@ -212,6 +217,11 @@ final class MinigameCommand implements TabExecutor {
                 else if (clear) x.data.set("spawns.game", null);
                 else if (x.data.getStringList("spawns.game").size() < x.num("max-players")) x.add("spawns.game", p.getLocation());
                 else { msg(p, "full"); return; }
+                if (arg.equals("game") && !clear) {
+                    plugin.arenas.save(x);
+                    msg(p, "spawn-added", "count", x.data.getStringList("spawns.game").size(), "max", x.num("max-players"));
+                    return;
+                }
                 what = "spawn " + arg;
             }
             default -> { msg(p, "help"); return; }
@@ -231,6 +241,8 @@ final class MinigameCommand implements TabExecutor {
             "pos1 pos2 spawn meta ponto bloco minjogadores maxjogadores"));
         else if (a.length == 3 && sub.equals("set") && a[1].equalsIgnoreCase("spawn")) out.addAll(words(pt,
             "lobby game spectator exit seekers", "lobby jogo espectador saida procuradores"));
+        else if (a.length == 3 && sub.equals("set") && List.of("meta", "finish").contains(a[1].toLowerCase(Locale.ROOT)))
+            out.addAll(List.of("pos1", "pos2"));
         else if (a.length == 2 && sub.equals("language")) out.addAll(List.of("pt", "en"));
         else if (a.length == 2 && List.of("create", "edit", "delete", "start", "stop", "begin").contains(sub))
             for (GameType t : GameType.values()) out.add(t.key());

@@ -36,6 +36,7 @@ public final class HideSeek extends Game {
             if (i < n) {
                 seekers.add(p.getUniqueId());
                 p.teleport(arena.loc("spawns.seekers"));
+                p.setGlowing(true);
                 title(p, plugin.text.get(p, "seeker"), "");
             } else {
                 Disguise d = new Disguise();

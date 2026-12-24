@@ -1,4 +1,4 @@
-config-version: 2
+config-version: 3
 default-language: pt
 allowed-commands: [minigame, mg]        # permitidos durante um evento
 draw-policy: share                      # share = empatados ganham | none = ninguém ganha
@@ -37,7 +37,6 @@ games:
     sprite: block/tnt_side
     delay-ticks: 50         # 20 ticks = 1 segundo
     grace-seconds: 3        # no início nenhum bloco parte
-    require-continuous: false   # true = o jogador tem de ficar parado o tempo todo
   tnttag:
     icon: GUNPOWDER
     sprite: block/tnt_top
@@ -83,9 +82,9 @@ games:
   blockparty:
     icon: PINK_WOOL
     sprite: block/pink_wool
-    time-start: 30
-    time-step: 3
-    time-min: 5
+    time-start: 10
+    time-step: 1
+    time-min: 3
     gap: 3
     tile-size: 2            # tamanho de cada quadrado de cor (1 = bloco a bloco)
     colors: [WHITE_CONCRETE, ORANGE_CONCRETE, YELLOW_CONCRETE, LIME_CONCRETE, PINK_CONCRETE, LIGHT_BLUE_CONCRETE, BLUE_CONCRETE, RED_CONCRETE]

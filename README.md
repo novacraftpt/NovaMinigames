@@ -8,10 +8,12 @@ Sem Java no PC: envia a pasta para um repositório GitHub e descarrega o jar no 
 1. `/mg criar tntrun Grande`
 2. `/mg definir pos1` e `pos2` (cantos da área)
 3. `/mg definir spawn lobby`, `spawn jogo` (repetir para vários), `spawn espectador`, `spawn saida`
-4. Extras: Parkour `definir meta`, `definir ponto` · Hide and Seek `definir spawn procuradores` e `definir bloco`
+4. Extras: Parkour `definir meta pos1` e `meta pos2`, `definir ponto` · Hide and Seek `definir spawn procuradores` e `definir bloco`
    (com um bloco na mão adiciona-o; de mão vazia abre o menu)
 5. `/mg guardar`, depois `/mg iniciar tntrun Grande` e, se quiseres forçar, `/mg comecar`
 
+TNT Run: só a largura e o comprimento de pos1/pos2 contam; as camadas de TNT são detetadas sozinhas.
+Spawns de jogo: repete `/mg definir spawn jogo` em cada sítio (`spawn jogo limpar` apaga todos).
 Tipos: tntrun, tnttag, sumo, murder, hideseek, parkour, topkiller, blockparty, battleroyale.
 Block Party: faz o chão em bedrock e marca pos1/pos2 nos cantos desse chão.
 

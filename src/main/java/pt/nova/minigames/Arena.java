@@ -79,6 +79,15 @@ public final class Arena {
         return contains(c);
     }
 
+    /** Dentro da área da meta (com 1 bloco extra em cima, para quem chega a saltar). */
+    public boolean inFinish(Location l) {
+        Location a = loc("finish.pos1"), b = loc("finish.pos2");
+        if (a == null || b == null || !a.getWorld().equals(l.getWorld())) return false;
+        return in(l.getBlockX(), a.getBlockX(), b.getBlockX()) && in(l.getBlockZ(), a.getBlockZ(), b.getBlockZ())
+            && l.getBlockY() >= Math.min(a.getBlockY(), b.getBlockY())
+            && l.getBlockY() <= Math.max(a.getBlockY(), b.getBlockY()) + 1;
+    }
+
     private static boolean in(int v, int a, int b) { return v >= Math.min(a, b) && v <= Math.max(a, b); }
 
     /** Lista do que falta para a arena ser jogável. */
@@ -88,7 +97,7 @@ public final class Arena {
         if (locs("spawns.game").isEmpty()) m.add("spawns.game");
         else if (loc("pos1") != null && loc("pos2") != null && !locs("spawns.game").stream().allMatch(this::containsColumn))
             m.add("spawns.game (dentro de pos1/pos2)");
-        if (type == GameType.PARKOUR && loc("finish") == null) m.add("finish");
+        if (type == GameType.PARKOUR) for (String k : new String[]{"finish.pos1", "finish.pos2"}) if (loc(k) == null) m.add(k);
         if (type == GameType.HIDESEEK && loc("spawns.seekers") == null) m.add("spawns.seekers");
         return m;
     }

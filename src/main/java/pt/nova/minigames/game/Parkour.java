@@ -14,19 +14,15 @@ public final class Parkour extends Game {
 
     private final Map<UUID, Run> runs = new HashMap<>();
     private List<Location> checkpoints;
-    private Location finish;
 
     public Parkour(NovaMinigames plugin, Arena arena) { super(plugin, arena); }
 
     @Override protected void onStart() {
         checkpoints = arena.locs("checkpoints");
-        finish = arena.loc("finish");
         boolean together = arena.str("start-mode").equalsIgnoreCase("together");
-        Location start = arena.locs("spawns.game").get(0);
         for (Player p : online(alive)) {
-            p.teleport(start);
             Run r = new Run();
-            r.origin = r.respawn = start;
+            r.origin = r.respawn = p.getLocation(); // cada um no seu spawn
             if (together) r.start = System.currentTimeMillis();
             runs.put(p.getUniqueId(), r);
             for (Player o : online(alive)) if (!o.equals(p)) p.hidePlayer(plugin, o);
@@ -52,7 +48,7 @@ public final class Parkour extends Game {
                 r.respawn = checkpoints.get(r.checkpoint++);
                 bar(p, plugin.text.get(p, "checkpoint", "count", r.checkpoint, "max", checkpoints.size()));
             }
-            if (r.start >= 0 && near(l, finish) && (!arena.flag("require-checkpoints") || r.checkpoint >= checkpoints.size())) {
+            if (r.start >= 0 && arena.inFinish(l) && (!arena.flag("require-checkpoints") || r.checkpoint >= checkpoints.size())) {
                 long ms = System.currentTimeMillis() - r.start;
                 String best = "best." + arena.id;
                 int old = plugin.store.stat(p.getUniqueId(), best);

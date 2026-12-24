@@ -50,7 +50,20 @@ public final class NovaMinigames extends JavaPlugin {
     /** Guarda a configuração antiga como *.v1.yml para serem criados os ficheiros novos. */
     private void migrate() {
         java.io.File config = new java.io.File(getDataFolder(), "config.yml");
-        if (!config.exists() || getConfig().getInt("config-version", 1) >= 2) return;
+        if (!config.exists()) return;
+        int version = getConfig().getInt("config-version", 1);
+        if (version == 2) {
+            String bp = "games.blockparty.";
+            // só troca os tempos se ainda forem os antigos valores de origem
+            if (getConfig().getDouble(bp + "time-start", 0) == 30 && getConfig().getDouble(bp + "time-min", 0) == 5) {
+                getConfig().set(bp + "time-start", 10);
+                getConfig().set(bp + "time-step", 1);
+                getConfig().set(bp + "time-min", 3);
+            }
+            getConfig().set("config-version", 3);
+            saveConfig();
+        }
+        if (version >= 2) return;
         for (String name : new String[]{"config", "lang/pt", "lang/en"}) {
             java.io.File f = new java.io.File(getDataFolder(), name + ".yml");
             if (f.exists() && !f.renameTo(new java.io.File(getDataFolder(), name + ".v1.yml")))
