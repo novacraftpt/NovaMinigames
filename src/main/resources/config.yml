@@ -1,5 +1,6 @@
-config-version: 3
+config-version: 4
 default-language: pt
+prefix: "<gradient:#6B0EBC:#C4A2E1:#6B0EBC>NovaMinigames </gradient> <dark_gray>»"
 allowed-commands: [minigame, mg]        # permitidos durante um evento
 draw-policy: share                      # share = empatados ganham | none = ninguém ganha
 sounds:
@@ -35,8 +36,8 @@ games:
   tntrun:
     icon: TNT
     sprite: block/tnt_side
-    delay-ticks: 50         # 20 ticks = 1 segundo
-    grace-seconds: 3        # no início nenhum bloco parte
+    delay-ticks: 60         # 20 ticks = 1 segundo
+    grace-seconds: 5        # no início nenhum bloco parte
   tnttag:
     icon: GUNPOWDER
     sprite: block/tnt_top
@@ -84,7 +85,7 @@ games:
     sprite: block/pink_wool
     time-start: 10
     time-step: 1
-    time-min: 3
+    time-min: 1
     gap: 3
     tile-size: 2            # tamanho de cada quadrado de cor (1 = bloco a bloco)
     colors: [WHITE_CONCRETE, ORANGE_CONCRETE, YELLOW_CONCRETE, LIME_CONCRETE, PINK_CONCRETE, LIGHT_BLUE_CONCRETE, BLUE_CONCRETE, RED_CONCRETE]

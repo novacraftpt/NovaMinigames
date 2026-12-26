@@ -24,7 +24,7 @@ final class MinigameCommand implements TabExecutor {
         Map.entry("espectador", "spectator"), Map.entry("saida", "exit"), Map.entry("procuradores", "seekers"),
         Map.entry("meta", "finish"), Map.entry("ponto", "checkpoint"), Map.entry("bloco", "block"),
         Map.entry("minjogadores", "minplayers"), Map.entry("maxjogadores", "maxplayers"), Map.entry("limpar", "clear"),
-        Map.entry("ajuda", "help"));
+        Map.entry("ajuda", "help"), Map.entry("teleportar", "tp"));
 
     private static String norm(String s) {
         String n = java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD)
@@ -60,7 +60,7 @@ final class MinigameCommand implements TabExecutor {
         String sub = a.length == 0 ? "help" : norm(a[0]);
         if (sub.equals("set")) for (int i = 1; i < a.length; i++) a[i] = norm(a[i]);
         Player p = s instanceof Player x ? x : null;
-        if (p == null && List.of("join", "leave", "list", "create", "edit", "set", "save", "language", "apply").contains(sub)) {
+        if (p == null && List.of("join", "leave", "list", "create", "edit", "set", "save", "language", "apply", "tp").contains(sub)) {
             msg(s, "players-only");
             return true;
         }
@@ -134,6 +134,14 @@ final class MinigameCommand implements TabExecutor {
                 msg(s, "saved", "arena", x.displayName());
             }
             case "set" -> set(p, a);
+            case "tp" -> {
+                if (!can(s, "edit")) return true;
+                Arena x = arena(a);
+                if (x == null) msg(s, "not-found");
+                else if (x.locs("spawns.game").isEmpty()) msg(s, "incomplete", "what", "spawns.game");
+                else if (plugin.gameOf(p) != null) msg(s, "already");
+                else p.teleport(x.locs("spawns.game").get(0));
+            }
             case "save" -> {
                 Arena x = edited(p);
                 if (x == null) return true;
@@ -235,8 +243,8 @@ final class MinigameCommand implements TabExecutor {
             : plugin.getConfig().getString("default-language", "pt")).equals("pt");
         List<String> out = new ArrayList<>();
         String sub = norm(a[0]);
-        if (a.length == 1) out.addAll(words(pt, "join leave list stats language create edit delete set save start begin stop reload",
-            "entrar sair lista estatisticas idioma criar editar apagar definir guardar iniciar comecar parar recarregar"));
+        if (a.length == 1) out.addAll(words(pt, "join leave list stats language create edit delete set save start begin stop reload tp",
+            "entrar sair lista estatisticas idioma criar editar apagar definir guardar iniciar comecar parar recarregar tp"));
         else if (a.length == 2 && sub.equals("set")) out.addAll(words(pt, "pos1 pos2 spawn finish checkpoint block minplayers maxplayers",
             "pos1 pos2 spawn meta ponto bloco minjogadores maxjogadores"));
         else if (a.length == 3 && sub.equals("set") && a[1].equalsIgnoreCase("spawn")) out.addAll(words(pt,
@@ -244,9 +252,9 @@ final class MinigameCommand implements TabExecutor {
         else if (a.length == 3 && sub.equals("set") && List.of("meta", "finish").contains(a[1].toLowerCase(Locale.ROOT)))
             out.addAll(List.of("pos1", "pos2"));
         else if (a.length == 2 && sub.equals("language")) out.addAll(List.of("pt", "en"));
-        else if (a.length == 2 && List.of("create", "edit", "delete", "start", "stop", "begin").contains(sub))
+        else if (a.length == 2 && List.of("create", "edit", "delete", "start", "stop", "begin", "tp").contains(sub))
             for (GameType t : GameType.values()) out.add(t.key());
-        else if (a.length == 3 && List.of("edit", "delete", "start", "stop", "begin").contains(sub))
+        else if (a.length == 3 && List.of("edit", "delete", "start", "stop", "begin", "tp").contains(sub))
             for (Arena x : plugin.arenas.all()) if (x.type == GameType.of(a[1])) out.add(x.data.getString("name"));
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(o -> o == null || !o.toLowerCase(Locale.ROOT).startsWith(last));

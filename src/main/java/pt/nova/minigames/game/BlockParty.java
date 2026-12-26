@@ -12,6 +12,7 @@ public final class BlockParty extends Game {
     private final Map<Block, Material> floor = new HashMap<>();
     private final List<Material> palette = new ArrayList<>();
     private Material color;
+    private final Deque<Material> recent = new ArrayDeque<>();
     private int ticks, round, lowest;
     private boolean removed;
 
@@ -48,13 +49,27 @@ public final class BlockParty extends Game {
             e.setValue(m);
             plugin.journal.set(arena.id, b, m.createBlockData());
         }
+        if (!floor.containsValue(color)) { // garante que a cor pedida existe no chão
+            Block any = new ArrayList<>(floor.keySet()).get(random.nextInt(floor.size()));
+            String tile = Math.floorDiv(any.getX(), size) + ":" + Math.floorDiv(any.getZ(), size);
+            for (Map.Entry<Block, Material> e : floor.entrySet()) {
+                Block b = e.getKey();
+                if (!tile.equals(Math.floorDiv(b.getX(), size) + ":" + Math.floorDiv(b.getZ(), size))) continue;
+                e.setValue(color);
+                plugin.journal.set(arena.id, b, color.createBlockData());
+            }
+        }
     }
 
     private void next() {
         removed = false;
+        List<Material> options = new ArrayList<>(palette);
+        options.removeAll(recent);
+        if (options.isEmpty()) options = palette; // menos de 3 cores configuradas
+        color = options.get(random.nextInt(options.size()));
+        recent.addLast(color);
+        if (recent.size() > 2) recent.removeFirst();
         paint();
-        List<Material> present = floor.values().stream().distinct().toList();
-        color = present.get(random.nextInt(present.size()));
         double seconds = Math.max(arena.decimal("time-min"), arena.decimal("time-start") - round++ * arena.decimal("time-step"));
         ticks = (int) (seconds * 20);
         for (Player p : online(players)) title(p, plugin.text.get(p, "color", "color", colorName(p)), "");
@@ -67,7 +82,7 @@ public final class BlockParty extends Game {
         for (Player p : online(alive)) if (p.getLocation().getY() < lowest - 1 || inLiquid(p.getLocation())) eliminate(p);
         if (state != State.RUNNING) return;
         if (!removed && ticks % 20 == 0)
-            for (Player p : online(players)) bar(p, plugin.text.get(p, "color-time", "color", colorName(p), "time", ticks / 20));
+            for (Player p : online(players)) bar(p, plugin.text.get(p, "color-time", "color", colorName(p), "time", (ticks + 19) / 20));
         if (--ticks > 0) return;
         if (!removed) {
             floor.forEach((block, m) -> {

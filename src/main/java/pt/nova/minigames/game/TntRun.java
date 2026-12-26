@@ -35,15 +35,26 @@ public final class TntRun extends Game {
         if (floor.isEmpty()) {
             broadcast("no-tnt");
             stop();
+            return;
         }
+        plugin.getLogger().info("TNT Run " + arena.id + ": " + floor.size() + " blocos TNT, camada mais baixa Y=" + lowest
+            + ", proteção=" + grace() + " ticks, atraso=" + delay() + " ticks");
     }
+
+    private long grace() { return Math.max(3, arena.num("grace-seconds")) * 20L; }
+    private long delay() { return Math.max(20, arena.num("delay-ticks")); }
 
     @Override protected void onTick() {
         now++;
-        boolean armed = now > arena.num("grace-seconds") * 20L;
+        boolean armed = now > grace();
+        if (!armed && (grace() - now) % 20 == 0)
+            for (Player p : online(alive)) title(p, "&e&l" + (grace() - now) / 20, plugin.text.get(p, "tnt-ready"));
+        if (now == grace() + 1) for (Player p : online(alive)) title(p, plugin.text.get(p, "tnt-run"), "");
         for (Player p : online(alive)) {
             Location l = p.getLocation();
             if (l.getBlock().getType() == Material.LAVA || l.getY() < lowest - 4) {
+                plugin.getLogger().info("TNT Run: " + p.getName() + " eliminado em Y=" + l.getY() + " ao fim de " + now + " ticks ("
+                    + l.getBlock().getType() + ")");
                 eliminate(p);
                 if (state != State.RUNNING) return;
                 continue;
@@ -53,7 +64,7 @@ public final class TntRun extends Game {
             for (double x : new double[]{-0.3, 0, 0.3})
                 for (double z : new double[]{-0.3, 0, 0.3}) {
                     Block under = l.clone().add(x, -0.1, z).getBlock();
-                    if (floor.contains(under)) breaking.putIfAbsent(under, now + arena.num("delay-ticks"));
+                    if (floor.contains(under)) breaking.putIfAbsent(under, now + delay());
                 }
         }
         Iterator<Map.Entry<Block, Long>> it = breaking.entrySet().iterator();

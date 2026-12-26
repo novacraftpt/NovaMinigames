@@ -229,7 +229,7 @@ public abstract class Game {
     protected void bar(Player p, String s) { p.sendActionBar(Text.c(s)); }
 
     protected void sound(String key) {
-        String s = plugin.getConfig().getString("sounds." + key, "");
+        String s = java.util.Objects.requireNonNullElse(plugin.getConfig().getString("sounds." + key), "");
         for (Player p : online(players)) p.playSound(p.getLocation(), s, 1f, 1f);
     }
 

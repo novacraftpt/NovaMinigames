@@ -108,9 +108,12 @@ final class GameListener implements Listener {
     @EventHandler void interact(PlayerInteractEvent e) {
         Game g = plugin.gameOf(e.getPlayer());
         if (g == null || e.getClickedBlock() == null) return;
-        if (e.getAction() == Action.LEFT_CLICK_BLOCK && g instanceof HideSeek h) h.onHitBlock(e.getPlayer(), e.getClickedBlock());
         e.setUseInteractedBlock(Event.Result.DENY);
         if (e.getAction() == Action.PHYSICAL) e.setCancelled(true);
+    }
+
+    @EventHandler void swing(PlayerAnimationEvent e) {
+        if (plugin.gameOf(e.getPlayer()) instanceof HideSeek h) h.onSwing(e.getPlayer());
     }
 
     @EventHandler void pickup(EntityPickupItemEvent e) {

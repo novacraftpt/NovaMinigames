@@ -6,13 +6,16 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.*;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import pt.nova.minigames.*;
 
 public final class HideSeek extends Game {
     private static final class Disguise {
         Material material;
         BlockDisplay display;
-        Block solid;
+        Location anchor; // onde ficou parado; null = em movimento
         Location last;
         int still;
     }
@@ -44,6 +47,7 @@ public final class HideSeek extends Game {
                 d.last = p.getLocation();
                 hiders.put(p.getUniqueId(), d);
                 p.setInvisible(true);
+                p.setCollidable(false);
                 show(p, d);
                 title(p, plugin.text.get(p, "hider"), "");
             }
@@ -61,34 +65,51 @@ public final class HideSeek extends Game {
         });
     }
 
-    private void unsolid(Player p, Disguise d) {
-        if (d.solid == null) return;
-        plugin.journal.set(arena.id, d.solid, Material.AIR.createBlockData());
-        d.solid = null;
-        for (Player o : online(players)) o.showPlayer(plugin, p);
-    }
+    private void unsolid(Player p, Disguise d) { d.anchor = null; }
 
     @Override protected void onTick() {
         for (Player p : online(hiders.keySet())) {
             Disguise d = hiders.get(p.getUniqueId());
             Location now = p.getLocation();
-            if (d.solid != null) {
-                if (d.solid.getLocation().add(0.5, 0, 0.5).distanceSquared(now) > 0.8) { unsolid(p, d); show(p, d); d.still = 0; }
+            if (d.anchor != null) {
+                // só se solta quando o próprio jogador anda; rodar a câmara não conta
+                if (d.anchor.getWorld() != now.getWorld() || d.anchor.distanceSquared(now) > 0.25) { unsolid(p, d); d.still = 0; }
             } else {
-                if (d.display != null) d.display.teleport(corner(now));
                 boolean moved = now.getWorld() != d.last.getWorld() || now.distanceSquared(d.last) > 0.01;
                 d.still = moved ? 0 : d.still + 1;
-                Block b = now.getBlock();
-                if (d.still >= arena.num("still-ticks") && b.isEmpty() && arena.contains(now)) {
-                    if (d.display != null) d.display.remove();
-                    plugin.journal.set(arena.id, b, d.material.createBlockData());
-                    d.solid = b;
-                    for (Player o : online(players)) if (!o.equals(p)) o.hidePlayer(plugin, p);
+                d.display.teleport(corner(now));
+                if (d.still >= arena.num("still-ticks")) {
+                    d.anchor = now.clone();
+                    Block b = now.getBlock();
+                    d.display.teleport(new Location(b.getWorld(), b.getX(), b.getY(), b.getZ())); // alinha à grelha
                     bar(p, plugin.text.get(p, "solid"));
                 }
             }
             d.last = now;
         }
+    }
+
+    /** Deteta o clique do procurador no bloco-disfarce (funciona em modo aventura). */
+    public void onSwing(Player seeker) {
+        if (state != State.RUNNING || hideLeft > 0 || !seekers.contains(seeker.getUniqueId()) || !alive.contains(seeker.getUniqueId())) return;
+        Location eye = seeker.getEyeLocation();
+        Vector dir = eye.getDirection();
+        Player found = null;
+        double best = 4.5;
+        for (Player p : online(hiders.keySet())) {
+            Disguise d = hiders.get(p.getUniqueId());
+            Location l = d.display.getLocation();
+            if (l.getWorld() != eye.getWorld()) continue;
+            RayTraceResult hit = new BoundingBox(l.getX(), l.getY(), l.getZ(), l.getX() + 1, l.getY() + 1, l.getZ() + 1)
+                .rayTrace(eye.toVector(), dir, best);
+            if (hit == null) continue;
+            double distance = hit.getHitPosition().distance(eye.toVector());
+            // não acerta através de paredes
+            if (distance > 0.1 && eye.getWorld().rayTraceBlocks(eye, dir, distance, FluidCollisionMode.NEVER, true) != null) continue;
+            best = distance;
+            found = p;
+        }
+        if (found != null) eliminate(found);
     }
 
     @Override protected void onSecond() {
@@ -111,7 +132,7 @@ public final class HideSeek extends Game {
         int every = Math.max(5, arena.num("taunt-interval")), warn = Math.max(1, arena.num("taunt-warning"));
         int left = every - (elapsed + 1) % every;
         if (left == every) {
-            String sound = plugin.getConfig().getString("sounds.taunt", "");
+            String sound = java.util.Objects.requireNonNullElse(plugin.getConfig().getString("sounds.taunt"), "");
             for (Player p : online(hiders.keySet())) p.getWorld().playSound(p.getLocation(), sound, 2f, 1f);
             broadcast("taunt-now");
         } else if (left % warn == 0) broadcast("taunt-in", "time", left);
@@ -124,17 +145,6 @@ public final class HideSeek extends Game {
             return true;
         }
         return false;
-    }
-
-    public void onHitBlock(Player seeker, Block b) {
-        if (state != State.RUNNING || hideLeft > 0 || !seekers.contains(seeker.getUniqueId())) return;
-        for (Map.Entry<UUID, Disguise> e : hiders.entrySet()) {
-            if (b.equals(e.getValue().solid)) {
-                Player p = Bukkit.getPlayer(e.getKey());
-                if (p != null) eliminate(p);
-                return;
-            }
-        }
     }
 
     @Override public void onDamage(Player victim, Player attacker, EntityDamageEvent e) {
@@ -150,6 +160,7 @@ public final class HideSeek extends Game {
             if (d.display != null) d.display.remove();
         }
         p.setInvisible(false);
+        p.setCollidable(true);
     }
 
     @Override protected void checkWin() {
@@ -162,6 +173,6 @@ public final class HideSeek extends Game {
 
     @Override protected void onCleanup() {
         for (Disguise d : hiders.values()) if (d.display != null) d.display.remove();
-        for (Player p : online(players)) p.setInvisible(false);
+        for (Player p : online(players)) { p.setInvisible(false); p.setCollidable(true); }
     }
 }

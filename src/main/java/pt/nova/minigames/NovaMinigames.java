@@ -63,6 +63,14 @@ public final class NovaMinigames extends JavaPlugin {
             getConfig().set("config-version", 3);
             saveConfig();
         }
+        if (getConfig().getInt("config-version", 1) == 3) {
+            // só altera valores que continuem iguais aos de origem
+            if (getConfig().getDouble("games.blockparty.time-min", 0) == 3) getConfig().set("games.blockparty.time-min", 1);
+            if (getConfig().getInt("games.tntrun.delay-ticks", 0) == 50) getConfig().set("games.tntrun.delay-ticks", 60);
+            if (getConfig().getInt("games.tntrun.grace-seconds", 0) == 3) getConfig().set("games.tntrun.grace-seconds", 5);
+            getConfig().set("config-version", 4);
+            saveConfig();
+        }
         if (version >= 2) return;
         for (String name : new String[]{"config", "lang/pt", "lang/en"}) {
             java.io.File f = new java.io.File(getDataFolder(), name + ".yml");
